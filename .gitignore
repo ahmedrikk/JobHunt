@@ -1,0 +1,29 @@
+# Virtual environment
+venv/
+.env
+
+# Database
+jobhunter/database/jobs.db
+jobhunter/data/jobs.db
+
+# LinkedIn session cookies (sensitive)
+jobhunter/data/linkedin_session.json
+
+# User profiles and generated data (personal data)
+jobhunter/data/profiles/USER_PROFILE_*.md
+!jobhunter/data/profiles/USER_PROFILE_TEMPLATE.md
+jobhunter/data/profiles/active_user.txt
+jobhunter/data/output/
+jobhunter/data/careerops_last_run.log
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
