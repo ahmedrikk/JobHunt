@@ -239,22 +239,49 @@ def trigger_career_ops(job_id: int) -> bool:
     # 4. Trigger the runner asynchronously
     logger.info("Executing career-ops batch-runner...")
     log_path = CAREER_OPS_LOG
-    
+
     try:
-        # We run it detached and redirect output to a known log file for the user to check
         log_file = open(log_path, "a", encoding="utf-8")
         log_file.write(f"\n--- TRIGGERED BY JOBHUNTER FOR JOB {job_id} ({job['company']}) ---\n")
         log_file.flush()
-        
-        process = subprocess.Popen(
-            [str(BATCH_RUNNER)],
-            cwd=str(CAREER_OPS_DIR),
-            stdout=log_file,
-            stderr=log_file,
-            stdin=subprocess.DEVNULL,
-            start_new_session=True # Run in own session
-        )
-        
+
+        import platform
+        if platform.system() == "Windows":
+            # On Windows, the .sh script needs Git Bash or WSL to run.
+            # Search common Git Bash install locations first.
+            git_bash_candidates = [
+                r"C:\Program Files\Git\bin\bash.exe",
+                r"C:\Program Files (x86)\Git\bin\bash.exe",
+            ]
+            bash_exe = next((p for p in git_bash_candidates if Path(p).exists()), None)
+
+            if bash_exe:
+                cmd = [bash_exe, str(BATCH_RUNNER)]
+                logger.info(f"Windows: launching via Git Bash at {bash_exe}")
+            else:
+                # Fallback: try WSL
+                cmd = ["wsl", "bash", str(BATCH_RUNNER)]
+                logger.warning("Git Bash not found; falling back to WSL. "
+                               "Install Git for Windows from https://git-scm.com for best results.")
+
+            process = subprocess.Popen(
+                cmd,
+                cwd=str(CAREER_OPS_DIR),
+                stdout=log_file,
+                stderr=log_file,
+                stdin=subprocess.DEVNULL,
+                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP,  # Windows equivalent of new session
+            )
+        else:
+            process = subprocess.Popen(
+                [str(BATCH_RUNNER)],
+                cwd=str(CAREER_OPS_DIR),
+                stdout=log_file,
+                stderr=log_file,
+                stdin=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+
         logger.info(f"Batch runner launched with PID {process.pid}. Logs: {log_path}")
         return True
     except Exception as e:

@@ -8,6 +8,12 @@ The career-ops pipeline is included as a Git submodule in `career-ops/`.
 
 ---
 
+## Detecting the Operating System
+
+**Detect the OS first** by checking for the presence of `C:\` paths or running `python --version` vs `python3 --version`. Windows users will typically be on PowerShell or Command Prompt; Linux/Mac users on bash/zsh. Adjust all commands in the steps below accordingly.
+
+---
+
 ## First Run — Setup (MANDATORY)
 
 **Before doing ANYTHING else, check if the system is set up.** Run these checks silently every time a session starts:
@@ -24,15 +30,35 @@ The career-ops pipeline is included as a Git submodule in `career-ops/`.
 
 If `venv/` does not exist:
 
+**Linux / macOS:**
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+**Windows (PowerShell):**
+```powershell
+python -m venv venv
+venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+> **Windows note:** If you get a PowerShell execution policy error, run this first:
+> ```powershell
+> Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+> ```
+> If `python` is not found, make sure Python 3.10+ is installed from https://python.org and "Add Python to PATH" was checked during installation.
+
 Then install Playwright browsers (needed for PDF generation and scraping):
 
+**Linux / macOS:**
 ```bash
+playwright install chromium
+```
+
+**Windows (PowerShell):**
+```powershell
 playwright install chromium
 ```
 
@@ -57,12 +83,18 @@ OLLAMA_BASE_URL=http://localhost:11434/v1
 
 If the user wants Ollama, verify it's running:
 
+**Linux / macOS:**
 ```bash
 curl -s http://localhost:11434/api/tags | head -c 200
 ```
 
+**Windows (PowerShell):**
+```powershell
+Invoke-RestMethod -Uri http://localhost:11434/api/tags
+```
+
 If Ollama is not installed, tell the user:
-> "You need Ollama running locally. Install it from https://ollama.com, then run `ollama pull gemma3` to download the model."
+> "You need Ollama running locally. Install it from https://ollama.com — there is a native Windows installer. After installing, run `ollama pull gemma3` in PowerShell to download the model."
 
 ### Step 3: User Profile
 
@@ -107,11 +139,25 @@ Then check if career-ops itself needs onboarding. The career-ops system has its 
 
 ### Step 5: Career-Ops Dependencies
 
-Career-ops uses Node.js for PDF generation and utilities:
+Career-ops uses Node.js for PDF generation and utilities. Ensure Node.js 18+ is installed (https://nodejs.org).
 
+**Linux / macOS:**
 ```bash
 cd career-ops && npm install && cd ..
 ```
+
+**Windows (PowerShell):**
+```powershell
+cd career-ops; npm install; cd ..
+```
+
+> **Windows — IMPORTANT — `batch-runner.sh` requires a bash shell.** The career-ops batch runner is a bash script (`career-ops/batch/batch-runner.sh`). On Windows, it requires one of:
+> - **Git Bash** (ships with Git for Windows — https://git-scm.com/downloads) ✅ Recommended
+> - **WSL2** (Windows Subsystem for Linux — installs Ubuntu inside Windows)
+>
+> **Tell the user:** "The career-ops batch runner uses a bash script. On Windows this requires Git Bash or WSL2 to be installed. Do you have either? If not, I recommend installing Git for Windows from https://git-scm.com — it includes Git Bash which is all you need."
+>
+> After confirming Git Bash is available, the `careerops_trigger.py` will automatically call the script via `bash` prefix. No additional changes are needed — the system detects Windows and launches the script correctly via Git Bash.
 
 ### Step 6: Confirmation
 
@@ -248,12 +294,32 @@ This system is designed for **quality, not quantity**. The goal is to help find 
 
 ## Troubleshooting
 
+### Linux / macOS
+
 | Problem | Solution |
 |---------|----------|
 | `ModuleNotFoundError` | Activate venv: `source venv/bin/activate` |
 | Streamlit won't start | Run from project root: `streamlit run jobhunter/app.py` |
-| Career-Ops fails | Check `claude` CLI is installed and authenticated: `claude --version` |
-| Ollama errors | Ensure Ollama is running: `ollama serve` and model is pulled: `ollama pull gemma3` |
-| PDF generation fails | Install Playwright browsers: `playwright install chromium` |
-| Submodule empty | Run: `git submodule update --init --recursive` |
-| Database locked | Stop any running Streamlit instances and retry |
+| Career-Ops fails | Check `claude` CLI is installed: `claude --version` |
+| Ollama not responding | Start it: `ollama serve`, pull model: `ollama pull gemma3` |
+| PDF generation fails | `playwright install chromium` |
+| Submodule empty | `git submodule update --init --recursive` |
+| Database locked | Stop all Streamlit instances and retry |
+
+### Windows
+
+| Problem | Solution |
+|---------|----------|
+| `python3` not found | Use `python` instead; ensure Python is in PATH |
+| PowerShell execution policy error | Run: `Set-ExecutionPolicy RemoteSigned -Scope CurrentUser` |
+| `venv\Scripts\Activate.ps1` blocked | Same as above, or use `venv\Scripts\activate.bat` in CMD |
+| `ModuleNotFoundError` | Activate venv: `venv\Scripts\Activate.ps1` (PowerShell) or `venv\Scripts\activate.bat` (CMD) |
+| Streamlit won't start | Ensure venv is active, then: `streamlit run jobhunter/app.py` |
+| `batch-runner.sh` fails | Install Git for Windows (includes Git Bash): https://git-scm.com |
+| `bash: command not found` | Add Git Bash to PATH or run scripts explicitly via `"C:\Program Files\Git\bin\bash.exe"` |
+| Ollama not responding | Open Ollama from system tray or run `ollama serve` in a separate terminal |
+| PDF generation fails | `playwright install chromium` in an activated venv PowerShell |
+| `npm` not found | Install Node.js 18+ from https://nodejs.org (choose LTS) |
+| Submodule empty | `git submodule update --init --recursive` (run in Git Bash or PowerShell) |
+| Long path errors | Enable long paths in Windows: `git config --global core.longpaths true` |
+| Database locked | Close all open Streamlit browser tabs and terminal sessions, then retry |
